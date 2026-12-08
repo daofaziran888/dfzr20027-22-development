@@ -18,6 +18,7 @@ import * as medicine from './medicine'
 import * as duty from './duty'
 import * as draft from './draft'
 import * as exportMod from './export'
+import * as handover from './handover'
 
 const DOMAINS = {
   warehouse,
@@ -40,6 +41,7 @@ const DOMAINS = {
   duty,
   draft,
   exportMod,
+  handover,
 }
 
 export function domainFor(key: string) {

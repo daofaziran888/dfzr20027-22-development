@@ -1,7 +1,8 @@
 <!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#166554"><title>防汛装备检查记录助手</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="stylesheet" href="./desk.css">
-</head><body><main><header><a href="/warehouse">业务模块</a><h1>防汛装备检查记录助手</h1><p>用手机记录点位与观察。首次打开后，可在离线状态下继续填写和保存。</p></header>
+</head><body><main><header><a href="/warehouse">业务模块</a><h1>防汛装备检查记录助手</h1><p>用手机记录点位与观察。首次打开后，可在离线状态下继续填写和保存。</p>
+<p><small>本机设备编号：<strong id="device">读取中…</strong>（导出签认文件与外勤回执都凭它辨认原设备）</small></p></header>
 <output id="status" aria-live="polite"></output><section>
   <h2>现场观察</h2>
   <form id="form">
@@ -11,7 +12,7 @@
         required
         maxlength="80"
         autocomplete="off"
-        placeholder="例如：南坡二号样点" /></label
+        placeholder="例如：4号桥" /></label
     ><label
       >观察笔记<textarea id="note" required maxlength="3000"></textarea>
     </label>
@@ -25,8 +26,25 @@
 <section>
   <div class="controls">
     <h2>本机日志</h2>
-    <button id="export" class="secondary">导出日志</button>
+    <button id="export" class="secondary">导出签认日志</button>
+    <button id="export-preview" class="secondary">导出预览件</button>
   </div>
+  <p><small>签认日志带原设备编号、原采集时间和实际点位；预览件仅供查看，不能作为确认事实。</small></p>
   <div id="items"></div>
+</section>
+<section>
+  <div class="controls">
+    <h2>外勤文件接收回执</h2>
+    <button id="import" class="secondary" type="button">手机导入文件</button>
+    <input id="import-file" type="file" accept="application/json,.json" hidden />
+    <button id="export-receipts" class="secondary" type="button">导出现有回执</button>
+  </div>
+  <p><small>导入后逐条辨认原设备观察：可独立核实的原件可现场确认并登记巡检，也可只保存原号待核；预览件、无点位或信息不全的材料只留存，不强行上传。</small></p>
+  <div id="receipts"></div>
+</section>
+<section>
+  <h2>外勤恢复的巡检记录</h2>
+  <p><small>仅由外勤接收回执形成，保留原手机原编号与原采集时间，同一观察只允许一次确认。</small></p>
+  <div id="patrols"></div>
 </section>
 </main><script type="module" src="./main.js"></script></body></html>

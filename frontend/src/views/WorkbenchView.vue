@@ -15,6 +15,31 @@
       </div>
     </header>
 
+    <form
+      v-if="meta.key === 'handover'"
+      class="handover-import"
+      data-testid="handover-import"
+      @submit.prevent="importFile"
+    >
+      <label class="create-field">
+        <span>手机导入外勤签认文件（JSON）</span>
+        <input
+          ref="fileInput"
+          data-testid="handover-file"
+          type="file"
+          accept="application/json,.json"
+          required
+          @change="onFileChange"
+        />
+      </label>
+      <div class="page-actions">
+        <button class="btn primary" data-testid="handover-submit" type="submit" :disabled="importing">
+          {{ importing ? '辨认中…' : '辨认并接收文件' }}
+        </button>
+      </div>
+      <p v-if="importMessage" class="import-message" :class="{ 'error-text': importError }">{{ importMessage }}</p>
+    </form>
+
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -88,7 +113,7 @@
 
     <footer class="page-foot">
       <span>共 {{ total }} 条{{ meta.name }}记录</span>
-      <span v-if="errorMessage" class="error-text">{{ errorMessage }}</span>
+      <span v-if="errorMessage" class="action-message" :class="{ 'error-text': actionError }">{{ errorMessage }}</span>
     </footer>
   </section>
 </template>
@@ -99,6 +124,7 @@ import { computed, onMounted, ref } from 'vue'
 import {
   createEntry,
   downloadEntries,
+  importHandoverFile,
   listEntries,
   moduleMeta,
   runAction as applyAction,
@@ -110,17 +136,23 @@ const meta = moduleMeta(props.moduleKey)
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')
+const actionError = ref(true)
 const filters = ref<Record<string, string>>({})
 const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+const fileInput = ref<HTMLInputElement | null>(null)
+const importing = ref(false)
+const importMessage = ref('')
+const importError = ref(false)
+const pendingStatus = meta.statuses.includes('待核') ? '待核' : meta.statuses[1]
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
-  { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
+  { label: meta.metrics[1], value: rows.value.filter((row) => String(row.status) === pendingStatus).length },
   {
     label: meta.metrics[2],
-    value: rows.value.filter((row) => row.status === (meta.statuses.includes('已确认') ? '已确认' : meta.statuses[meta.statuses.length - 1])).length,
+    value: rows.value.filter((row) => String(row.status) === (meta.statuses.includes('已确认') ? '已确认' : meta.statuses[meta.statuses.length - 1])).length,
   },
 ])
 const statusSummary = computed(() =>
@@ -169,10 +201,46 @@ async function runAction(action: string, row: EntryRow) {
   errorMessage.value = ''
   try {
     const result = await applyAction(meta.key, Number(row.id), action)
-    if (!result.ok) throw new Error(result.message)
+    if (!result.ok) {
+      actionError.value = true
+      throw new Error(result.message)
+    }
+    actionError.value = false
+    errorMessage.value = result.message
     await reload()
   } catch (error) {
+    actionError.value = true
     errorMessage.value = error instanceof Error ? error.message : '操作失败'
+  }
+}
+
+function onFileChange() {
+  importMessage.value = ''
+  importError.value = false
+}
+
+async function importFile() {
+  const file = fileInput.value?.files?.[0]
+  if (!file) {
+    importError.value = true
+    importMessage.value = '请先选择手机导出的外勤文件'
+    return
+  }
+  importing.value = true
+  importError.value = false
+  try {
+    const text = await file.text()
+    const summary = importHandoverFile(text, file.name)
+    importError.value = !summary.ok
+    importMessage.value = summary.ok
+      ? `${summary.message}${summary.problems.length ? `；提示：${summary.problems.join('；')}` : ''}`
+      : summary.message
+    if (summary.ok) await reload()
+  } catch (error) {
+    importError.value = true
+    importMessage.value = error instanceof Error ? error.message : '文件接收失败'
+  } finally {
+    importing.value = false
   }
 }
 

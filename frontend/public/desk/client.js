@@ -32,7 +32,7 @@ export function action(element, event, fn) {
     busy = true;
     element.setAttribute("aria-busy", "true");
     try {
-      await fn();
+      await fn(e);
     } catch (err) {
       notify(err.message, true);
     } finally {
